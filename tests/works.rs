@@ -9,6 +9,7 @@
     clippy::style,
     clippy::suspicious
 )]
+#![warn(clippy::empty_drop)]
 #![allow(clippy::derive_partial_eq_without_eq)]
 
 use std::borrow::Cow;
@@ -33,7 +34,7 @@ macro_rules! age_doc {
     rename_fn = new,
     unchecked(pub, rename = UncheckedCreatePerson)
 )]
-pub struct Person<'a, T: ?Sized + PartialEq, const VERSION: usize> {
+struct Person<'a, T: ?Sized + PartialEq, const VERSION: usize> {
     /// The person's first name.
     #[builder(rename = set_first_name)]
     pub first_name: Cow<'a, str>,

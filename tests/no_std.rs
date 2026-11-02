@@ -10,6 +10,7 @@
     clippy::style,
     clippy::suspicious
 )]
+#![warn(clippy::empty_drop)]
 #![allow(clippy::derive_partial_eq_without_eq)]
 
 use core::any::TypeId;
@@ -29,7 +30,7 @@ impl PartialEq for dyn Object + '_ {
 }
 
 #[derive(Debug, PartialEq, ConstBuilder)]
-pub struct Person<'a> {
+struct Person<'a> {
     pub name: &'a str,
     #[builder(default = 0)]
     pub age: u32,
@@ -118,7 +119,9 @@ struct OddButValidTransforms {
 
 struct Droppable;
 impl Drop for Droppable {
-    fn drop(&mut self) {}
+    fn drop(&mut self) {
+        _ = self;
+    }
 }
 
 #[expect(

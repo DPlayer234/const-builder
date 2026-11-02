@@ -30,10 +30,7 @@ pub fn emit_drop(ctx: &EmitContext<'_>) -> TokenStream {
             ::core::ops::Drop for #builder < #ty_generics #(#field_generics2),* >
         #where_clause
         {
-            #[inline]
-            fn drop(&mut self) {
-                #drop_inner
-            }
+            #drop_inner
         }
     }
 }
@@ -55,7 +52,11 @@ fn emit_drop_inner(ctx: &EmitContext<'_>) -> TokenStream {
     // drop so we omit the entire nested function and the Drop impl becomes
     // a noop
     if body.is_empty() {
-        return TokenStream::new();
+        return quote::quote! {
+            #![allow(clippy::empty_drop)]
+            #[inline]
+            fn drop(&mut self) {}
+        };
     }
 
     // pack the drop-flag generics into as few `u32` as possible,
@@ -105,18 +106,21 @@ fn emit_drop_inner(ctx: &EmitContext<'_>) -> TokenStream {
     };
 
     quote::quote! {
-        #[cold]
-        #[inline(never)]
-        #extra_attrs
-        fn drop_inner < #impl_generics > (
-            this: &mut #unchecked_builder < #ty_generics >,
-            #( #packed_idents: ::core::primitive::u32 ),*
-        ) #where_clause {
-            #unpack
-            #body
-        }
+        #[inline]
+        fn drop(&mut self) {
+            #[cold]
+            #[inline(never)]
+            #extra_attrs
+            fn drop_inner < #impl_generics > (
+                this: &mut #unchecked_builder < #ty_generics >,
+                #( #packed_idents: ::core::primitive::u32 ),*
+            ) #where_clause {
+                #unpack
+                #body
+            }
 
-        drop_inner(&mut self.unchecked, #pack);
+            drop_inner(&mut self.unchecked, #pack);
+        }
     }
 }
 
