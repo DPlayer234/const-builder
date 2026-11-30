@@ -1,7 +1,7 @@
 use darling::ast::NestedMeta;
 use darling::{Error, FromMeta};
 use proc_macro2::{Span, TokenStream};
-use quote::{ToTokens, format_ident};
+use quote::ToTokens;
 use syn::ext::IdentExt as _;
 use syn::parse::{ParseStream, Parser as _};
 use syn::punctuated::{Pair, Punctuated};
@@ -222,11 +222,14 @@ impl ToTokens for RequiredWhereClause<'_> {
 /// Avoids reparsing `str` literals in `darling` derives.
 ///
 /// Intended for the field defaults.
-pub fn option_box_expr_without_reparse(meta: &Meta) -> darling::Result<Option<Box<Expr>>> {
+pub fn option_expr_without_reparse<T>(meta: &Meta) -> darling::Result<Option<T>>
+where
+    T: From<Expr>,
+{
     match meta {
         Meta::Path(_) => Err(Error::unsupported_format("path")),
         Meta::List(_) => Err(Error::unsupported_format("list")),
-        Meta::NameValue(nv) => Ok(Some(Box::new(nv.value.clone()))),
+        Meta::NameValue(nv) => Ok(Some(nv.value.clone().into())),
     }
 }
 
@@ -301,11 +304,6 @@ pub fn allow_deprecated(attr: Option<&Attribute>) -> Option<TokenStream> {
 /// Returns a simple, non-raw ident.
 pub fn simple_ident(ident: &str) -> Ident {
     Ident::new(ident, Span::call_site())
-}
-
-/// Returns an ident to be used as the default-value setter for a field.
-pub fn field_default_ident(name: &Ident) -> Ident {
-    format_ident!("{}_default", name)
 }
 
 /// Check if `path` is only `ident`.

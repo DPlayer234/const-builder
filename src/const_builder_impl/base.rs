@@ -42,12 +42,14 @@ pub fn emit_main(ctx: &EmitContext<'_>) -> TokenStream {
     let build_params = build_gens.clone().flatten();
     let build_args = build_gens.map(|f| f.unwrap_or(&t_true));
 
-    let field_defaults = fields.iter().filter(|f| f.default.is_some());
-    let field_default_names = field_defaults.clone().map(|f| field_default_ident(&f.name));
+    let field_defaults = fields
+        .iter()
+        .filter_map(|f| Some(f).zip(f.default.as_deref()));
+    let field_default_names = field_defaults.clone().map(|(_, d)| &d.unchecked_name);
     let field_default_generics = field_defaults
         .clone()
-        .map(|f| if f.skip { &t_false } else { &f.gen_name });
-    let field_default_deprecated = field_defaults.map(|f| allow_deprecated(f.deprecated));
+        .map(|(f, _)| if f.skip { &t_false } else { &f.gen_name });
+    let field_default_deprecated = field_defaults.map(|(f, _)| allow_deprecated(f.deprecated));
 
     quote::quote! {
         #[doc = #builder_doc]

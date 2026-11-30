@@ -263,6 +263,13 @@ fn load_fields<'f>(
         doc.push(Cow::Owned(doc_str_attr("")));
         doc.extend(iter_doc_attrs(&raw_field.attrs).map(Cow::Borrowed));
 
+        let default = attrs.default.map(|value| {
+            Box::new(FieldInfoDefault {
+                value,
+                unchecked_name: format_ident!("{}_default", name),
+            })
+        });
+
         let setter = attrs.setter.unwrap_or_default();
 
         if setter.strip_option.is_present() && setter.transform.is_some() {
@@ -300,7 +307,7 @@ fn load_fields<'f>(
             gen_name,
             drop_flag,
             ty: &raw_field.ty,
-            default: attrs.default,
+            default,
             vis,
             doc,
             deprecated,

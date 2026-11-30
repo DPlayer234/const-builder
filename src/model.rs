@@ -49,8 +49,8 @@ pub enum CloneMode {
 pub struct FieldAttrs {
     #[darling(rename = "pub", with = "visibility_meta")]
     pub r#pub: Option<Visibility>,
-    #[darling(with = "option_box_expr_without_reparse")]
-    pub default: Option<Box<Expr>>,
+    #[darling(with = "option_expr_without_reparse")]
+    pub default: Option<Expr>,
     pub rename: Option<Ident>,
     pub rename_generic: Option<Ident>,
     pub skip: Flag,
@@ -60,12 +60,17 @@ pub struct FieldAttrs {
 }
 
 pub struct FieldInfo<'a> {
+    /// Identifier for the field.
     pub ident: &'a Ident,
+    /// Name of the setter functions, i.e. `rename` or `$ident`.
     pub name: Ident,
+    /// Name of the corresponding generic parameter,
+    /// i.e. `rename_generic` or `_{$ident:upper}`.
     pub gen_name: Ident,
+    /// Name of the ident used as a flag for the field/struct drop code.
     pub drop_flag: Ident,
     pub ty: &'a Type,
-    pub default: Option<Box<Expr>>,
+    pub default: Option<Box<FieldInfoDefault>>,
     pub vis: Visibility,
     pub doc: Vec<Cow<'a, Attribute>>,
     pub deprecated: Option<&'a Attribute>,
@@ -73,6 +78,13 @@ pub struct FieldInfo<'a> {
     pub unsized_tail: bool,
     pub skip: bool,
     pub setter: FieldSetter<'a>,
+}
+
+pub struct FieldInfoDefault {
+    pub value: Expr,
+    /// Specifically stores the name of the default-init setter function on the
+    /// unchecked builder, i.e. `{$name}_default`.
+    pub unchecked_name: Ident,
 }
 
 pub trait FieldInfoSliceExt {
@@ -97,7 +109,7 @@ impl FieldInfoSliceExt for [FieldInfo<'_>] {
 #[derive(Default, Debug, FromMeta)]
 pub struct FieldSetterRaw {
     pub strip_option: Flag,
-    #[darling(with = "option_box_expr_without_reparse")]
+    #[darling(with = "option_expr_without_reparse")]
     pub transform: Option<Box<Expr>>,
 }
 

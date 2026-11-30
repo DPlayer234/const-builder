@@ -200,7 +200,7 @@
 //! | `pub($restrict)`               | Change the visibility of the field setter. Default is `pub`. If you intend to hide the field from the public API, prefer `skip`. |
 //! | `default = $value`             | Make the field optional by providing a default value. The value must be evaluatable in `const`. |
 //! | `rename = $name`               | Renames the setters for this field. Defaults to the field name. |
-//! | `rename_generic = $name`       | Renames the associated const generic. Defaults to "`_{field:upper}`". |
+//! | `rename_generic = $name`       | Renames the corresponding const generic. Defaults to "`_{field:upper}`". |
 //! | `skip`                         | Must be combined with `default`. Hides the field from the builder's public API by omitting its generic parameter and setter. The unchecked builder retains a setter with the field's visibility. |
 //! | `setter(transform = $closure)` | Accepts closure syntax. The setter accepts the closure inputs and sets its output as the field value. Parameter types are required. The closure body must be evaluatable in `const`. |
 //! | `setter(strip_option)`         | Must be on an [`Option<T>`] field. The setter accepts `T` and sets [`Some`]. Equivalent to `setter(transform = \|value: T\| Some(value))`. |
@@ -254,10 +254,10 @@
 //! changes don't already constitute as breaking to consumers of the original
 //! struct.
 //!
-//! Because each field gets an associated const-generic parameter on the builder
-//! struct, even private fields with private setters will show up in the public
-//! API of the builder. To avoid exposing a field in the public API, use the
-//! `skip` attribute.
+//! Because each field gets a corresponding const-generic parameter on the
+//! builder struct, even private fields with private setters will show up in the
+//! public API of the builder. To avoid exposing a field in the public API, use
+//! the `skip` attribute.
 //!
 //! Adding the `default` attribute to the struct or a field is
 //! forward-compatible. Removing the attribute is a breaking change.

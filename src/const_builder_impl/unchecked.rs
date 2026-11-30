@@ -157,7 +157,8 @@ fn emit_unchecked_fields(ctx: &EmitContext<'_>) -> TokenStream {
 
         if let Some(default) = default {
             let allow_deprecated = allow_deprecated(*deprecated);
-            let default_name = field_default_ident(name);
+            let default_value = &default.value;
+            let default_name = &default.unchecked_name;
             let doc =
                 format!("Initializes the [`{target}::{ident}`] field with its default value.");
 
@@ -167,7 +168,7 @@ fn emit_unchecked_fields(ctx: &EmitContext<'_>) -> TokenStream {
                 #[inline]
                 #vis const fn #default_name(self) -> Self {
                     #allow_deprecated
-                    self.#name(#default)
+                    self.#name(#default_value)
                 }
             });
         }
