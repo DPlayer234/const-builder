@@ -287,6 +287,22 @@ struct UnsizedViaAssoc<T: HasAssoc> {
     tail: T::AssocTy,
 }
 
+// CMBK: this may be disallowed in later versions
+#[derive(Debug, PartialEq, ConstBuilder)]
+struct CursedExprs {
+    // `self` can be referenced in `setter(transform)`
+    // this doesn't work in defaults because self is consumed first
+    #[builder(setter(transform = || self.make_self_value()))]
+    self_value: u32,
+}
+
+impl<const _VALUE: bool> CursedExprsBuilder<_VALUE> {
+    #[expect(clippy::unused_self)]
+    const fn make_self_value(&self) -> u32 {
+        42
+    }
+}
+
 #[test]
 fn person() {
     let person = const {
@@ -511,4 +527,11 @@ fn unsized_via_assoc() {
     // there isn't any way to instantiate this for anything that could be
     // taking part in an unsizing coercion since it's behind an assoc ty
     let _value: UnsizedViaAssoc<[(); 0]> = UnsizedViaAssoc::builder().tail([]).build();
+}
+
+#[test]
+fn cursed_expr() {
+    let cursed = CursedExprs::builder().self_value().build();
+
+    assert_eq!(cursed, CursedExprs { self_value: 42 });
 }
