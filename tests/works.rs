@@ -292,13 +292,20 @@ struct UnsizedViaAssoc<T: HasAssoc> {
 struct CursedExprs {
     // `self` can be referenced in `setter(transform)`
     // this doesn't work in defaults because self is consumed first
-    #[builder(setter(transform = || self.make_self_value()))]
-    self_value: u32,
+    #[builder(setter(transform = || self.ref_self()))]
+    by_self: u32,
+    // other generics may be referenced
+    #[builder(setter(transform = || (_BY_SELF, _OTHER)))]
+    by_gen: (bool, bool),
+    // some other dummy field
+    other: (),
 }
 
-impl<const _VALUE: bool> CursedExprsBuilder<_VALUE> {
+impl<const _BY_SELF: bool, const _BY_GEN: bool, const _OTHER: bool>
+    CursedExprsBuilder<_BY_SELF, _BY_GEN, _OTHER>
+{
     #[expect(clippy::unused_self)]
-    const fn make_self_value(&self) -> u32 {
+    const fn ref_self(&self) -> u32 {
         42
     }
 }
@@ -531,7 +538,32 @@ fn unsized_via_assoc() {
 
 #[test]
 fn cursed_expr() {
-    let cursed = CursedExprs::builder().self_value().build();
+    let cursed_1 = CursedExprs::builder().by_gen().by_self().other(()).build();
+    let cursed_2 = CursedExprs::builder().by_self().by_gen().other(()).build();
+    let cursed_3 = CursedExprs::builder().by_self().other(()).by_gen().build();
 
-    assert_eq!(cursed, CursedExprs { self_value: 42 });
+    assert_eq!(
+        cursed_1,
+        CursedExprs {
+            by_self: 42,
+            by_gen: (false, false),
+            other: ()
+        }
+    );
+    assert_eq!(
+        cursed_2,
+        CursedExprs {
+            by_self: 42,
+            by_gen: (true, false),
+            other: ()
+        }
+    );
+    assert_eq!(
+        cursed_3,
+        CursedExprs {
+            by_self: 42,
+            by_gen: (true, true),
+            other: ()
+        }
+    );
 }
